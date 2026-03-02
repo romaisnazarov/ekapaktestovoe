@@ -1,33 +1,21 @@
 <?php
 
-namespace App\Jobs;
+namespace App\Listeners;
 
 use App\Enums\OrderExportStatusEnum;
+use App\Events\OrderConfirmed;
 use App\Http\Repositories\OrderExportRepository;
 use App\Http\Repositories\OrderRepository;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
-class ExportOrderJob implements ShouldQueue
+class ExportOrderOnConfirmed implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use InteractsWithQueue;
 
-    public function __construct(
-        private int $orderId,
-        private int $orderExportId,
-    )
-    {}
-
-    /**
-     * @throws ConnectionException
-     */
-    public function handle(): void
+    public function handle(OrderConfirmed $event): void
     {
         $orderExport = app(OrderExportRepository::class)->getById($this->orderExportId);
 
@@ -84,3 +72,4 @@ class ExportOrderJob implements ShouldQueue
         }
     }
 }
+

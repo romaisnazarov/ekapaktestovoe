@@ -1,0 +1,213 @@
+openapi: 3.0.3
+info:
+  title: Ekapak Test API
+  version: "1.0.0"
+  description: >
+    Простая OpenAPI-спецификация для основных REST-ендпоинтов
+    (товары и заказы) из `routes/api.php`.
+
+servers:
+  - url: http://localhost
+    description: Local development server
+
+paths:
+  /api/product:
+    get:
+      summary: Список товаров
+      tags: [Product]
+      responses:
+        "200":
+          description: Список товаров
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /api/order:
+    get:
+      summary: Список заказов
+      tags: [Order]
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+          description: Фильтр по статусу заказа
+      responses:
+        "200":
+          description: Список заказов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+    post:
+      summary: Создать заказ
+      tags: [Order]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCreate"
+      responses:
+        "201":
+          description: Заказ успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "422":
+          description: Ошибка валидации
+
+  /api/order/{id}:
+    get:
+      summary: Получить заказ по ID
+      tags: [Order]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Заказ найден
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Заказ не найден
+
+  /api/order/{id}/status:
+    patch:
+      summary: Обновить статус заказа
+      tags: [Order]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Статус заказа обновлён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Заказ не найден
+        "422":
+          description: Ошибка валидации
+
+  /api/user:
+    get:
+      summary: Текущий пользователь
+      description: Требует аутентификации через `auth:sanctum`.
+      tags: [Auth]
+      security:
+        - sanctum: []
+      responses:
+        "200":
+          description: Информация о текущем пользователе
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Неавторизовано
+
+components:
+  securitySchemes:
+    sanctum:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Product:
+      type: object
+      description: Объект товара (структура может отличаться от реальной).
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+          format: float
+      additionalProperties: true
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+        customer_id:
+          type: integer
+        status:
+          type: string
+        total_amount:
+          type: number
+          format: float
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        shipped_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - customer_id
+        - status
+        - total_amount
+
+    OrderCreate:
+      type: object
+      description: Данные для создания заказа.
+      properties:
+        customer_id:
+          type: integer
+        status:
+          type: string
+        total_amount:
+          type: number
+          format: float
+      required:
+        - customer_id
+        - status
+        - total_amount
+
+    OrderStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    User:
+      type: object
+      description: Упрощённое представление аутентифицированного пользователя.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+

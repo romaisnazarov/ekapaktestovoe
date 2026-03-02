@@ -13,7 +13,7 @@ use App\Models\Order;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Exception;
-use App\Jobs\ExportOrderJob;
+use App\Events\OrderConfirmed;
 
 class OrderService
 {
@@ -66,12 +66,11 @@ class OrderService
     public function updateStatus(OrderUpdateStatusDTO $dto): Order
     {
         $order = $this->orderRepository->getById($dto->orderId);
-
-        switch ($dto->status) {
+        switch ($dto->status->value) {
             case 'cancelled':
                 if (in_array($order->status, ['new', 'confirmed']))
                 {
-                    $order->update(['status' => $dto->status]);
+                    $order->update(['status' => $dto->status->value]);
                 } else {
                     throw new Exception(
                         "Заказ невозможно отменить.",
@@ -80,19 +79,19 @@ class OrderService
                 }
                 break;
             case 'confirmed':
-                $order->update(['status' => $dto->status, 'confirmed_at' => Carbon::now()]);
+                $order->update(['status' => $dto->status->value, 'confirmed_at' => Carbon::now()]);
                 $orderExport = $this->orderExportRepository->create([
                     'order_id' => $order->id,
                     'status' => OrderExportStatusEnum::PENDING->value,
                 ]);
 
-                ExportOrderJob::dispatch($order->id, $orderExport->id);
+                OrderConfirmed::dispatch($order->id, $orderExport->id);
                 break;
             case 'shipped':
-                $order->update(['status' => $dto->status, 'shipped_at' => Carbon::now()]);
+                $order->update(['status' => $dto->status->value, 'shipped_at' => Carbon::now()]);
                 break;
             default:
-                $order->update(['status' => $dto->status]);
+                $order->update(['status' => $dto->status->value]);
         }
 
         return $order;
